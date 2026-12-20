@@ -1,0 +1,216 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GP Calculator</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#071426">
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#071426;color:white;
+ font-family:Arial,sans-serif;min-height:100vh;
+ display:flex;justify-content:center;align-items:center;
+}
+#splash{
+ position:fixed;inset:0;background:#071426;
+ display:flex;flex-direction:column;justify-content:center;
+ align-items:center;z-index:10;
+ animation:hide 1s ease 2s forwards;
+}
+.logo{font-size:55px;color:#00eaff;font-weight:bold;
+ text-shadow:0 0 25px #00eaff}
+#splash h1{letter-spacing:4px}
+#splash p{color:#8aaabd}
+@keyframes hide{to{opacity:0;visibility:hidden}}
+.app{width:100%;max-width:430px;padding:15px}
+h2{text-align:center;color:#00eaff;letter-spacing:3px}
+.display{
+ background:#10243a;border:1px solid #164b68;
+ border-radius:15px;padding:18px;margin:15px 0;
+ min-height:105px;text-align:right;overflow:hidden;
+}
+#expression{color:#91aabd;font-size:18px;min-height:25px}
+#result{font-size:34px;margin-top:10px;overflow-wrap:anywhere}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1}
+button{
+ border:0;border-radius:10px;padding:15px 5px;
+ background:#142d46;color:white;font-size:17px;
+ cursor:pointer;box-shadow:0 3px 10px #020b16;
+}
+button:active{background:#087e9b}
+.special{color:#00eaff}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.science{display:none;grid-template-columns:repeat(4,1fr);
+ gap:8px;margin-bottom:10px}
+.history{display:none;background:#10243a;padding:12px;
+ border-radius:12px;margin-top:12px;max-height:180px;overflow:auto}
+.history p{border-bottom:1px solid #29445b;padding:8px}
+#historyBtn{margin-top:12px;width:100%}
+</style>
+</head>
+<body>
+
+<div id="splash">
+ <div class="logo">GP</div>
+ <h1>GP CALCULATOR</h1>
+ <p>SMART SCIENTIFIC CALCULATOR</p>
+</div>
+
+<div class="app">
+ <h2>GP CALCULATOR</h2>
+
+ <div class="display">
+  <div id="expression">0</div>
+  <div id="result">0</div>
+ </div>
+
+ <div class="tabs">
+  <button onclick="showBasic()">Basic</button>
+  <button onclick="showScience()">Scientific</button>
+ </div>
+
+ <div class="science" id="science">
+  <button onclick="fn('sin(')">sin</button>
+  <button onclick="fn('cos(')">cos</button>
+  <button onclick="fn('tan(')">tan</button>
+  <button onclick="fn('sqrt(')">√</button>
+  <button onclick="fn('log(')">log</button>
+  <button onclick="fn('ln(')">ln</button>
+  <button onclick="fn('asin(')">sin⁻¹</button>
+  <button onclick="fn('acos(')">cos⁻¹</button>
+  <button onclick="fn('atan(')">tan⁻¹</button>
+  <button onclick="fn('^2')">x²</button>
+  <button onclick="fn('^3')">x³</button>
+  <button onclick="fn('^')">xʸ</button>
+  <button onclick="fn('pi')">π</button>
+  <button onclick="fn('e')">e</button>
+  <button onclick="fn('(')">(</button>
+  <button onclick="fn(')')">)</button>
+ </div>
+
+ <div class="grid">
+  <button class="special" onclick="memoryClear()">MC</button>
+  <button class="special" onclick="memoryRecall()">MR</button>
+  <button class="special" onclick="memoryAdd()">M+</button>
+  <button class="special" onclick="memorySubtract()">M−</button>
+
+  <button onclick="clearAll()" class="special">AC</button>
+  <button onclick="del()">DEL</button>
+  <button onclick="fn('%')">%</button>
+  <button onclick="fn('/')">÷</button>
+
+  <button onclick="fn('7')">7</button>
+  <button onclick="fn('8')">8</button>
+  <button onclick="fn('9')">9</button>
+  <button onclick="fn('*')" class="special">×</button>
+
+  <button onclick="fn('4')">4</button>
+  <button onclick="fn('5')">5</button>
+  <button onclick="fn('6')">6</button>
+  <button onclick="fn('-')" class="special">−</button>
+
+  <button onclick="fn('1')">1</button>
+  <button onclick="fn('2')">2</button>
+  <button onclick="fn('3')">3</button>
+  <button onclick="fn('+')" class="special">+</button>
+
+  <button onclick="fn('0')">0</button>
+  <button onclick="fn('.')">.</button>
+  <button onclick="fn('00')">00</button>
+  <button onclick="calculate()" class="special">=</button>
+ </div>
+
+ <button id="historyBtn" onclick="toggleHistory()">🕘 History</button>
+ <div class="history" id="history">
+  <button onclick="clearHistory()">Clear History</button>
+  <div id="historyList"></div>
+ </div>
+</div>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(() => console.log("GP Calculator Ready!"))
+      .catch(error => console.log("Service Worker Error:", error));
+  });
+}
+
+let exp="";
+let memory=0;
+let answer=0;
+let historyItems=[];
+
+const expression=document.getElementById("expression");
+const result=document.getElementById("result");
+
+function update(){
+ expression.textContent=exp||"0";
+}
+function fn(value){
+ exp+=value;
+ update();
+}
+function clearAll(){
+ exp="";
+ result.textContent="0";
+ update();
+}
+function del(){
+ exp=exp.slice(0,-1);
+ update();
+}
+function showBasic(){
+ document.getElementById("science").style.display="none";
+}
+function showScience(){
+ document.getElementById("science").style.display="grid";
+}
+function toggleHistory(){
+ let h=document.getElementById("history");
+ h.style.display=h.style.display==="block"?"none":"block";
+}
+function calculate(){
+ try{
+  let safe=exp.replace(/π/g,"pi");
+  if(!/^[0-9+\-*/().%\s^a-z]+$/i.test(safe)) throw Error();
+  safe=safe.replace(/\^/g,"**");
+  const sin=x=>Math.sin(x*Math.PI/180);
+  const cos=x=>Math.cos(x*Math.PI/180);
+  const tan=x=>Math.tan(x*Math.PI/180);
+  const asin=x=>Math.asin(x)*180/Math.PI;
+  const acos=x=>Math.acos(x)*180/Math.PI;
+  const atan=x=>Math.atan(x)*180/Math.PI;
+  const sqrt=Math.sqrt, log=Math.log10, ln=Math.log;
+  const pi=Math.PI, e=Math.E;
+  let value=Function("sin","cos","tan","asin","acos","atan","sqrt","log","ln","pi","e","return ("+safe+")")
+  (sin,cos,tan,asin,acos,atan,sqrt,log,ln,pi,e);
+  if(!Number.isFinite(value)) throw Error();
+  answer=value;
+  result.textContent=Number(value.toFixed(10)).toString();
+  historyItems.unshift(exp+" = "+result.textContent);
+  document.getElementById("historyList").innerHTML=
+   historyItems.map(x=>"<p>"+x+"</p>").join("");
+ }catch(err){
+  result.textContent="Error";
+ }
+}
+function memoryClear(){memory=0}
+function memoryRecall(){exp+=String(memory);update()}
+function memoryAdd(){
+ if(exp){calculate();if(Number.isFinite(answer))memory+=answer}
+}
+function memorySubtract(){
+ if(exp){calculate();if(Number.isFinite(answer))memory-=answer}
+}
+function clearHistory(){
+ historyItems=[];
+ document.getElementById("historyList").innerHTML="";
+}
+</script>
+</body>
+</html>
